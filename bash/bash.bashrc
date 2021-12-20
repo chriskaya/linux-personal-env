@@ -424,6 +424,7 @@ bash_env () {
 	# SSH Host completion
 	export EDITOR="vim"
 	export SVN_EDITOR=vim
+	export VISUAL="vim"
 
 }
 
