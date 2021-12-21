@@ -327,9 +327,17 @@ shell_ps1_advanced () {
 		local PS1_HOST="\[$Green\]@\h"
 	fi
 
+        # Git
+        ps1_git() {
+                if [ -n "$(__git_ps1)" ]; then
+                        echo "[$(git symbolic-ref HEAD --short 2>/dev/null)]"
+                fi
+        }
+        local PS1_GIT="\[$Yellow\] \$(ps1_git)"
+
 	# Set the prompt depending the shell
 	if [ "${CURRENT_SHELL}" = "bash" ]; then
-		PS1="\[$Color_Off\]${PS1_RETURN}${PS1_START}${PS1_JOBS}${PS1_USER}${PS1_HOST}${PS1_PATH}${PS1_ACOUNT}\[$Color_Off\]${PS1_STOP}"
+		PS1="\[$Color_Off\]${PS1_RETURN}${PS1_START}${PS1_JOBS}${PS1_USER}${PS1_HOST}${PS1_PATH}${PS1_GIT}${PS1_ACOUNT}\[$Color_Off\]${PS1_STOP}"
 	elif [ "${CURRENT_SHELL}" = "dash" ] ; then
 		PS1='$USER@$HOSTNAME:$PWD\$ '
 	else
