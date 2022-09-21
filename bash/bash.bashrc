@@ -570,6 +570,9 @@ bash_config () {
 	shopt -s checkjobs
 	shopt -s hostcomplete
 	shopt -s nocaseglob
+	
+	# Ignore dupes in history
+	export HISTCONTROL=ignoredups
 }
 
 
