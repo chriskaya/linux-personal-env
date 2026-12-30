@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update -q && sudo apt-get install -yq shellcheck shfmt
+      - run: shellcheck install.sh bash/bashrc bash/bashrc.d/*.sh openwrt/*.sh tests/*.bats
+      - run: shfmt -d install.sh bash openwrt
+
+  # Installing the package list first also checks that every package exists.
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["debian:12", "debian:13", "ubuntu:24.04", "ubuntu:26.04", "fedora:latest"]
+    container: ${{ matrix.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: ${{ !startsWith(matrix.image, 'fedora') }}
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: apt-get update -q && xargs apt-get install -yq bats < packages/debian.txt
+      - if: ${{ startsWith(matrix.image, 'fedora') }}
+        run: xargs dnf install -y bats < packages/fedora.txt
+      - run: bats tests
