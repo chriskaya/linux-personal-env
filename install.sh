@@ -41,7 +41,7 @@ filter_block() {
 
 # apply <file> <comment leader> <top|bottom> <line>
 apply() {
-	local file=$1 leader=$2 position=$3 line=$4 new backup
+	local file=$1 leader=$2 position=$3 line=$4 new emptied=''
 	[[ -e $file || $action == set ]] || return 0
 
 	new=$(mktemp "$tmp/XXXXXX")
@@ -52,19 +52,13 @@ apply() {
 		return 0
 	fi
 
-	# No cmp: it is missing from minimal Fedora images. The "x" keeps trailing newlines.
-	if [[ -e $file && $(cat -- "$file" && echo x) == "$(cat -- "$new" && echo x)" ]]; then
-		echo "unchanged  $file"
-		return 0
+	# An empty ~/.vimrc is not the same as none: do not leave one behind.
+	[[ $action != strip || ! -s $file || -s $new || -L $file ]] || emptied=1
+	write_file "$file" "$new"
+	if [[ -n $emptied ]]; then
+		rm -- "$file"
+		echo "removed    $file (empty)"
 	fi
-	if [[ -s $file ]]; then
-		backup=$(mktemp "$file.bak.$(date +%Y%m%d%H%M%S).XXXX")
-		cp -p -- "$file" "$backup"
-		echo "backup     $backup"
-	fi
-	# Write in place to keep the mode, the owner and symlinks.
-	cat -- "$new" >"$file"
-	echo "updated    $file"
 }
 
 # first_existing <default> <alternative>: the alternative if it is the one in use.
@@ -93,6 +87,9 @@ if [[ $repo =~ [^A-Za-z0-9/._+@-] ]]; then
 	exit 1
 fi
 
+# shellcheck source=lib.sh
+. "$repo/lib.sh"
+
 status=0
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
@@ -108,8 +105,10 @@ if [[ $action == set ]]; then
 	# Versions before the rewrite were copied over these files.
 	for file in "$HOME/.bashrc" /etc/bash.bashrc; do
 		if grep -qs shell_ps1_advanced "$file"; then
+			fix="$repo/reset.sh"
+			[[ $file != /etc/* ]] || fix="sudo $fix --system"
 			echo "warning: $file contains the old linux-personal-env config, whose prompt runs" >&2
-			echo "         code from directory names. Restore the distribution's version." >&2
+			echo "         code from directory names. Restore the default with: $fix" >&2
 		fi
 	done
 fi

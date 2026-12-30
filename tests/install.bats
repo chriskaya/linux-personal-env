@@ -30,6 +30,15 @@ backups() { find "$HOME" -name '*.bak.*' | wc -l; }
 	cmp "$HOME/.gitconfig" "$BATS_TEST_TMPDIR/.gitconfig"
 }
 
+@test "uninstall removes the files it created, not those already empty" {
+	"$repo/install.sh"
+	"$repo/install.sh" --uninstall
+	[ ! -e "$HOME/.vimrc" ]
+	touch "$HOME/.vimrc"
+	"$repo/install.sh" --uninstall
+	[ -e "$HOME/.vimrc" ]
+}
+
 @test "updates the block in place, keeping mode and symlink" {
 	printf '%s\n' before '# >>> linux-personal-env >>>' old '# <<< linux-personal-env <<<' after \
 		>"$HOME/real"

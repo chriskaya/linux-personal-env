@@ -16,8 +16,8 @@ jobs:
         with:
           persist-credentials: false
       - run: sudo apt-get update -q && sudo apt-get install -yq shellcheck shfmt
-      - run: shellcheck install.sh bash/bashrc bash/bashrc.d/*.sh openwrt/*.sh tests/*.bats
-      - run: shfmt -d install.sh bash openwrt
+      - run: shellcheck *.sh bash/bashrc bash/bashrc.d/*.sh openwrt/*.sh tests/*.bats
+      - run: shfmt -d *.sh bash openwrt
 
   # Installing the package list first also checks that every package exists.
   test:
@@ -39,3 +39,5 @@ jobs:
       - if: ${{ startsWith(matrix.image, 'fedora') }}
         run: xargs dnf install -y bats < packages/fedora.txt
       - run: bats tests
+        env:
+          LPE_TEST_SYSTEM: 1 # throwaway container: also test the reset of /etc

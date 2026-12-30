@@ -23,6 +23,25 @@ To remove the blocks, run `install.sh --uninstall`.
 Settings are per user: to configure root, clone and install as root. Do not make root load files
 from a clone that another user can write to.
 
+### Reset to the distribution defaults
+
+`reset.sh` goes further than `--uninstall`: it also discards your own changes to the bash startup
+files (`~/.bashrc`, and `~/.profile` or `~/.bash_profile`), restoring the versions shipped by the
+distribution. In the git, vim and tmux files it only removes the block of this repository, so your
+git identity is kept. Every changed file is backed up first.
+
+```bash
+~/.local/share/linux-personal-env/reset.sh
+```
+
+Older versions of this repository were installed over the files in `/etc`. To restore
+`/etc/profile` and `/etc/bash.bashrc` (`/etc/bashrc` on Fedora), from the distribution's signed
+packages if needed:
+
+```bash
+sudo ~/.local/share/linux-personal-env/reset.sh --system
+```
+
 ### Packages
 
 Debian and Ubuntu:
@@ -69,16 +88,19 @@ A command starting with a space is not saved in the history. Use it for commands
 ## Development
 
 ```bash
-shellcheck install.sh bash/bashrc bash/bashrc.d/*.sh openwrt/*.sh tests/*.bats
+shellcheck *.sh bash/bashrc bash/bashrc.d/*.sh openwrt/*.sh tests/*.bats
 ```
 
 ```bash
-shfmt -d install.sh bash openwrt
+shfmt -d *.sh bash openwrt
 ```
 
 ```bash
 bats tests
 ```
+
+The test of `reset.sh --system` rewrites files in `/etc`. It is skipped unless `LPE_TEST_SYSTEM=1`
+is set: only do that in a throwaway container.
 
 CI runs the tests on Debian 12 and 13, Ubuntu 24.04 and 26.04, and the latest Fedora.
 
