@@ -1,60 +1,109 @@
-Linux is powerful, but you can make your life easier if you have configured your shell and applications you use.
+# linux-personal-env
 
+Small shell environment for Debian, Ubuntu and Fedora: bash, git, vim and tmux settings, plus a
+list of base packages. It adds to the distribution defaults instead of replacing them.
 
-Currently, I provide a bash (shell) configuration and a list of package. More things may come later.
+## Install
 
-## Shell 
+Requires bash 5.1 or later (Debian 11, Ubuntu 22.04, any supported Fedora).
 
-These files can be put in your home, or system-wide. I personally use them as system-wide configuration, with Debian. If you use it with another distribution, you may need some adjustments; or even better, you can pick some code snippets and directly add them to your configuration files.
-
-### Features
-
-Basically, the first point was to make the difference between bash and login. So I updated the file to follow this rule. I made some clean, and I put some comments almost everywhere. 
-
-Login feature:
-* When changing user, a little description appears about the user, it's permission, home, uid, gid, if he has some keys in its home ... Only informational, but can make your life easier.
-* A function which detects if you are connected in serial (mainly used for broken VMs), and set TMOUT in this case to avoid opened shell.
-
-Bash features: 
-* Builtin Variables for Colors and Regex (might be buggy, and not so easy to use)
-* Dynamic and colored PS1 prompt, with fallback if too slow (see below)
-* A list of predifined shell aliases and functions
-* Completion enabled
-* Command not found enabled
-* Preset of programms for coloration (Less, tail, diff)
-* Bash behaviour configuration
-
-Each feature is not enabled by default, but you can enable them by calling the proper function.
-
-### Prompt usage
-Example (in black and white):
+```bash
+git clone https://github.com/chriskaya/linux-personal-env.git ~/.local/share/linux-personal-env
 ```
-jez@jezbordel:~/git/linux-personal-env/bash/profile.d tail -f /var/log/syslog & ; cat /IDontExists.txt
-256 1:1 jez@jezbordel:~/git/linux-personal-env/bash/profile.d
+
+```bash
+~/.local/share/linux-personal-env/install.sh
 ```
-Colors explanation:
-* return code: it gives you the last return code of the last command, if not null
-* jobs: it gives you running jobs, and paused jobs
-* user: green if you are root, white if you are a normal user, yellow if you are a daemon user and red if the account doesn't allow shell
-* double colon: usually white, it becomes yellow if the partition is 80% used, red if 95% used, and yellow if you are on Kernel filesystem (like ``/proc``, ``/sys``)
-* path: usually in blue, it becomes yellow if you cannot write on this path (soooo usefull when you move your ``CWD`` from another terminal)
 
-Note: This prompt can be a bit buggy, especially when your system become slow, or when you are on slow responding file systems. If the prompt detects some slowness, it will fall back to a simpler prompt. It is still experimental, but I didn't have any issue with that for now. You can edit some variables to modify its behaviour directly into the files.
+The installer needs no root access. It adds a marked block loading this repository to
+`~/.bashrc`, `~/.gitconfig`, `~/.vimrc` and `~/.tmux.conf`, after backing up each file it changes
+(`<file>.bak.<date>.<random>`). Running it again is safe. To update, run `git pull` in the clone.
+To remove the blocks, run `install.sh --uninstall`.
 
-## Package list
+Settings are per user: to configure root, clone and install as root. Do not make root load files
+from a clone that another user can write to.
 
-It is a list of basic package I personnally use on my Debian systems. Feel free to google them to know what they do, and to adapt the package name to your distro. Nothing more.
+### Reset to the distribution defaults
 
+`reset.sh` goes further than `--uninstall`: it also discards your own changes to the bash startup
+files (`~/.bashrc`, and `~/.profile` or `~/.bash_profile`), restoring the versions shipped by the
+distribution. In the git, vim and tmux files it only removes the block of this repository, so your
+git identity is kept. Every changed file is backed up first.
 
-## Notes
+```bash
+~/.local/share/linux-personal-env/reset.sh
+```
 
-Bash:
-* The prompt may be improved to support git, svn, whatever shell. I guess I will need it later, so it may be implemented in some days. The point is nothing special, bu you might be interested to see how I set up the $PS1 variable. 
-Package list:
-* The default package (Debian) list can be also useful.
+Older versions of this repository were installed over the files in `/etc`. To restore
+`/etc/profile` and `/etc/bash.bashrc` (`/etc/bashrc` on Fedora), from the distribution's signed
+packages if needed:
 
-Sorry for the gramma spelling, I don't like to read again what I wrote :p (except for coding)
+```bash
+sudo ~/.local/share/linux-personal-env/reset.sh --system
+```
+
+### Packages
+
+Debian and Ubuntu:
+
+```bash
+xargs sudo apt-get install -y < ~/.local/share/linux-personal-env/packages/debian.txt
+```
+
+Fedora:
+
+```bash
+xargs sudo dnf install -y < ~/.local/share/linux-personal-env/packages/fedora.txt
+```
+
+## Content
+
+| Path | Content |
+|---|---|
+| `bash/bashrc.d/10-shell.sh` | History, shell options, editor, completion, 10 min timeout on serial consoles |
+| `bash/bashrc.d/20-aliases.sh` | Colors, `ls` aliases, `uncmt` (config file without comments), `monip` (public IP) |
+| `bash/bashrc.d/30-prompt.sh` | Prompt |
+| `git/config` | Defaults and aliases. No identity: keep yours in `~/.gitconfig` |
+| `vim/vimrc`, `tmux/tmux.conf` | Minimal settings |
+| `openwrt/personal-env.sh` | Aliases and prompt for OpenWrt, to copy to `/etc/profile.d/` |
+
+Your own settings take precedence: add them after the block in each file.
+
+A command starting with a space is not saved in the history. Use it for commands with secrets.
+
+### Prompt
+
+```
+130 1:1 user@host:~/src/project [main]$
+```
+
+* `130`: exit code of the last command, if not zero
+* `1:1`: running and stopped jobs, if any
+* `user`: red for root, yellow for a system account
+* `@host`: green, red on a serial console
+* `:`: yellow when the file system is more than 90% full, red above 95%
+* path: cyan, yellow if the directory is not writable
+* `[main]`: git branch, or commit when `HEAD` is detached
+
+## Development
+
+```bash
+shellcheck *.sh bash/bashrc bash/bashrc.d/*.sh openwrt/*.sh tests/*.bats
+```
+
+```bash
+shfmt -d *.sh bash openwrt
+```
+
+```bash
+bats tests
+```
+
+The test of `reset.sh --system` rewrites files in `/etc`. It is skipped unless `LPE_TEST_SYSTEM=1`
+is set: only do that in a throwaway container.
+
+CI runs the tests on Debian 12 and 13, Ubuntu 24.04 and 26.04, and the latest Fedora.
 
 ## License
 
-Thoses files are licensed under the GNU GENERAL PUBLIC LICENSE 2. Please modify, update, fork, distribute, whatever!
+[GNU General Public License, version 2](LICENSE).

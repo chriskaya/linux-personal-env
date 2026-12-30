@@ -1,0 +1,19 @@
+# shellcheck shell=bash
+# Entry point, sourced from ~/.bashrc (see install.sh). Loads bashrc.d/*.sh in order.
+
+case $- in
+*i*) ;;
+*) return ;;
+esac
+
+# PROMPT_COMMAND arrays need bash 5.1 (Debian 11, Ubuntu 22.04, any supported Fedora).
+if ((BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] < 501)); then
+	echo "linux-personal-env: bash >= 5.1 required, found ${BASH_VERSION}" >&2
+	return
+fi
+
+for __lpe_file in "${BASH_SOURCE[0]%/*}"/bashrc.d/*.sh; do
+	# shellcheck source=/dev/null
+	. "$__lpe_file"
+done
+unset __lpe_file
