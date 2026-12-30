@@ -1,0 +1,32 @@
+# Included at the top of ~/.gitconfig (see install.sh): your own settings take precedence.
+
+[init]
+	defaultBranch = main
+[push]
+	autoSetupRemote = true
+[pull]
+	ff = only
+[fetch]
+	prune = true
+[commit]
+	verbose = true
+[diff]
+	algorithm = histogram
+[merge]
+	conflictStyle = diff3
+[branch]
+	sort = -committerdate
+[tag]
+	sort = version:refname
+
+[alias]
+	st = status -sb
+	br = branch -avv
+	co = checkout
+	cob = checkout -b
+	cm = commit -m
+	wdiff = diff --color-words
+	l = log --graph --all --date=short --pretty='%C(blue)%h%C(reset) %ad %C(green)%an%C(reset) %s%C(yellow)%d'
+	unstage = reset HEAD --
+	undo = reset --soft HEAD~1
+	wip = commit -am WIP

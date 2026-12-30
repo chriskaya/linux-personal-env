@@ -1,0 +1,8 @@
+" Sourced from ~/.vimrc (see install.sh). Having a ~/.vimrc disables defaults.vim: load it.
+unlet! skip_defaults_vim
+source $VIMRUNTIME/defaults.vim
+
+colorscheme desert
+set mouse=
+" Do not continue comments on new lines.
+autocmd FileType * setlocal formatoptions-=c formatoptions-=r formatoptions-=o
